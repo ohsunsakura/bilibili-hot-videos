@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B站实时热门 | 最值得看的十个视频</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 50%, #0d0d2b 100%);
+    min-height: 100vh;
+    color: #e0e0e0;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  /* Header */
+  .header {
+    text-align: center; padding: 40px 0 30px;
+  }
+  .header h1 {
+    font-size: 2.2rem; font-weight: 700;
+    background: linear-gradient(90deg, #fb7299, #ff6b9d, #fb7299);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .subtitle {
+    margin-top: 8px; color: #888; font-size: 0.95rem;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; margin-bottom: 24px; font-size: 0.85rem; color: #888;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #00e676; animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .countdown { color: #fb7299; font-weight: 600; min-width: 40px; }
+
+  /* Rank list */
+  .rank-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .video-card {
+    display: flex; gap: 16px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 14px;
+    transition: all 0.25s ease;
+    position: relative; overflow: hidden;
+    text-decoration: none; color: inherit;
+    cursor: pointer;
+  }
+  .video-card:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(251,114,153,0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(251,114,153,0.12);
+  }
+
+  /* Rank number */
+  .rank-num {
+    flex-shrink: 0; width: 40px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; font-weight: 800; color: #555;
+  }
+  .rank-num.top3 { color: #fb7299; }
+  .rank-num.top1 { color: #ffb800; font-size: 1.8rem; }
+  .rank-num.top2 { color: #c0c0c0; }
+  .rank-num.top3 { color: #cd7f32; }
+
+  /* Cover */
+  .cover-wrap {
+    flex-shrink: 0; width: 160px; height: 100px;
+    border-radius: 8px; overflow: hidden; position: relative;
+    background: #1a1a2e;
+  }
+  .cover-wrap img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .duration-tag {
+    position: absolute; bottom: 4px; right: 4px;
+    background: rgba(0,0,0,0.75); color: #fff;
+    font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* Info */
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .title {
+    font-size: 0.95rem; font-weight: 600; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; color: #f0f0f0;
+  }
+  .meta-row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.78rem; color: #888;
+    flex-wrap: wrap;
+  }
+  .meta-row .tag {
+    background: rgba(251,114,153,0.15); color: #fb7299;
+    padding: 2px 8px; border-radius: 10px; font-size: 0.7rem;
+  }
+  .up-info { display: flex; align-items: center; gap: 5px; }
+  .up-avatar { width: 18px; height: 18px; border-radius: 50%; }
+
+  /* Stats */
+  .stats-row {
+    display: flex; gap: 14px; font-size: 0.75rem; color: #999;
+    flex-wrap: wrap;
+  }
+  .stat-item { display: flex; align-items: center; gap: 3px; }
+  .stat-icon { font-size: 0.85rem; }
+
+  /* Score */
+  .score-block {
+    flex-shrink: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-width: 70px;
+  }
+  .score-value {
+    font-size: 1.6rem; font-weight: 800;
+    background: linear-gradient(135deg, #fb7299, #ff6b3d);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .score-label { font-size: 0.68rem; color: #666; margin-top: 2px; }
+
+  /* Skeleton */
+  .skeleton .video-card {
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0% { background: rgba(255,255,255,0.02); }
+    50% { background: rgba(255,255,255,0.06); }
+    100% { background: rgba(255,255,255,0.02); }
+  }
+  .skeleton .cover-wrap { background: rgba(255,255,255,0.05); }
+  .skeleton .skeleton-line {
+    background: rgba(255,255,255,0.05); border-radius: 4px; height: 14px;
+  }
+
+  /* Error */
+  .error-msg {
+    text-align: center; padding: 60px 20px; color: #888;
+  }
+  .error-msg .icon { font-size: 3rem; margin-bottom: 16px; }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .header h1 { font-size: 1.5rem; }
+    .cover-wrap { width: 120px; height: 76px; }
+    .score-block { min-width: 50px; }
+    .score-value { font-size: 1.2rem; }
+    .stats-row { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔥 B站实时热门推荐</h1>
+    <p class="subtitle">基于播放、弹幕、点赞、投币、收藏等数据 · 智能评分 · 每5分钟刷新</p>
+  </div>
+
+  <div class="status-bar">
+    <span class="status-dot"></span>
+    <span id="statusText">实时分析中…</span>
+    <span>|</span>
+    <span>下次刷新：<span class="countdown" id="countdown">--</span> 秒</span>
+  </div>
+
+  <div class="rank-list" id="rankList">
+    <!-- Skeleton loading -->
+    <div class="skeleton">
+      <div class="video-card" v-for="i in 10" :key="i">
+        <div class="rank-num">{{ i }}</div>
+        <div class="cover-wrap"></div>
+        <div class="info">
+          <div class="skeleton-line" style="width:80%"></div>
+          <div class="skeleton-line" style="width:50%"></div>
+          <div class="skeleton-line" style="width:60%"></div>
+        </div>
+        <div class="score-block">
+          <div class="skeleton-line" style="width:40px;height:20px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/videos';
+
+function formatNum(n) {
+  if (n >= 1e8) return (n / 1e8).toFixed(1) + '亿';
+  if (n >= 1e4) return (n / 1e4).toFixed(1) + '万';
+  return String(n);
+}
+
+function timeAgo(pubdate) {
+  const diff = (Date.now() / 1000) - pubdate;
+  if (diff < 3600) return Math.floor(diff / 60) + '分钟前';
+  if (diff < 86400) return Math.floor(diff / 3600) + '小时前';
+  return Math.floor(diff / 86400) + '天前';
+}
+
+function buildCard(v, i) {
+  const rankCls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+  const rankNum = i < 3 ? ['🥇','🥈','🥉'][i] : (i + 1);
+
+  return `
+    <a class="video-card" href="https://www.bilibili.com/video/${v.bvid}" target="_blank">
+      <div class="rank-num ${rankCls}">${rankNum}</div>
+      <div class="cover-wrap">
+        <img src="${v.pic}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <span class="duration-tag">${v.duration || ''}</span>
+      </div>
+      <div class="info">
+        <div class="title" title="${v.title}">${v.title}</div>
+        <div class="meta-row">
+          <span class="tag">${v.tname || '综合'}</span>
+          <span class="up-info">
+            <img class="up-avatar" src="${v.owner_face}" alt="" referrerpolicy="no-referrer">
+            ${v.owner}
+          </span>
+          <span>${timeAgo(v.pubdate)}</span>
+        </div>
+        <div class="stats-row">
+          <span class="stat-item">▶ ${formatNum(v.stat.view)}</span>
+          <span class="stat-item">💬 ${formatNum(v.stat.danmaku)}</span>
+          <span class="stat-item">👍 ${formatNum(v.stat.like)}</span>
+          <span class="stat-item">🪙 ${formatNum(v.stat.coin)}</span>
+          <span class="stat-item">⭐ ${formatNum(v.stat.favorite)}</span>
+        </div>
+      </div>
+      <div class="score-block">
+        <div class="score-value">${v.score}</div>
+        <div class="score-label">值得看指数</div>
+      </div>
+    </a>`;
+}
+
+async function loadData() {
+  try {
+    const resp = await fetch(API);
+    const data = await resp.json();
+    const list = document.getElementById('rankList');
+
+    if (!data.videos || data.videos.length === 0) {
+      list.innerHTML = '<div class="error-msg"><div class="icon">📡</div><p>暂时获取不到数据，请稍后再试</p></div>';
+      document.getElementById('statusText').textContent = '暂无数据';
+      return;
+    }
+
+    let html = '';
+    data.videos.forEach((v, i) => { html += buildCard(v, i); });
+    list.innerHTML = html;
+
+    const now = new Date();
+    document.getElementById('statusText').textContent =
+      `已分析 ${data.videos.length} 个视频 · ${now.toLocaleTimeString('zh-CN')}`;
+
+    // Countdown
+    let remaining = data.next_refresh || 300;
+    const cdEl = document.getElementById('countdown');
+    cdEl.textContent = remaining;
+    const interval = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(interval);
+        cdEl.textContent = '刷新中…';
+        return;
+      }
+      cdEl.textContent = remaining;
+    }, 1000);
+    // Store interval id globally so next call can clear it
+    window._cdInterval = interval;
+  } catch (e) {
+    document.getElementById('rankList').innerHTML =
+      '<div class="error-msg"><div class="icon">😵</div><p>网络错误，请检查后端是否运行</p></div>';
+    document.getElementById('statusText').textContent = '连接失败';
+  }
+}
+
+// Initial load
+loadData();
+
+// Auto refresh every 30s (the backend cache refreshes every 5min)
+setInterval(() => {
+  if (window._cdInterval) clearInterval(window._cdInterval);
+  loadData();
+}, 30000);
+</script>
+</body>
+</html>
